@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Catalase Enzyme Activity — Virtual Lab</title>
+  <style>
+    :root {
+      --bg: #0b1020; /* deep navy */
+      --panel: #121936;
+      --card: #18224a;
+      --text: #e6ecff;
+      --muted: #9fb0ff;
+      --accent: #7aa2ff;
+      --accent-2: #9de1ff;
+      --good: #7dffb3;
+      --warn: #ffd27f;
+      --bad: #ff8a8a;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 80% -10%, #1a2558 0%, var(--bg) 40%),
+                  radial-gradient(1000px 600px at -10% 120%, #1a2558 0%, var(--bg) 40%), var(--bg);
+      color: var(--text);
+    }
+    .wrapper { max-width: 1100px; margin: 32px auto; padding: 0 16px; }
+    .header {
+      display: grid; gap: 8px; margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-weight: 800; letter-spacing: .3px; }
+    .subtitle { color: var(--muted); }
+    .grid { display: grid; gap: 16px; }
+    @media (min-width: 900px) {
+      .grid { grid-template-columns: 360px 1fr; }
+    }
+    .panel { background: linear-gradient(180deg, var(--panel), #0f1530); border: 1px solid #233070; border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card { background: linear-gradient(180deg, var(--card), #141c3e); border: 1px solid #233070; border-radius: var(--radius); box-shadow: var(--shadow); }
+    .section { padding: 16px 18px; border-bottom: 1px solid #223169; }
+    .section:last-child { border-bottom: 0; }
+    label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+    input[type="range"], select, button, input[type="number"] {
+      width: 100%;
+      -webkit-appearance: none; appearance: none; outline: none;
+      border-radius: 12px; border: 1px solid #31408a; background: #0e1430; color: var(--text); padding: 10px 12px;
+    }
+    input[type="range"] { padding: 0; height: 6px; background: #0e1430; border-color: #30408a; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 2px solid #9fb6ff; }
+    input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 2px solid #9fb6ff; }
+    .row { display: grid; grid-template-columns: 1fr 80px; gap: 12px; align-items: center; }
+    .row .value { text-align: right; font-variant-numeric: tabular-nums; color: var(--accent-2); }
+    .controls { display: grid; gap: 12px; }
+    .btn { cursor: pointer; font-weight: 700; transition: transform .06s ease, filter .2s ease; }
+    .btn:hover { filter: brightness(1.1); }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary { background: linear-gradient(180deg, #2a59ff, #2346d4); border: 1px solid #5a7dff; }
+    .btn.secondary { background: linear-gradient(180deg, #1c2b63, #10183b); border: 1px solid #3850a8; }
+    .btn.danger { background: linear-gradient(180deg, #8a2230, #58121b); border: 1px solid #c14054; }
+
+    .plot { height: 360px; width: 100%; }
+    .legend { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+    .legend .dot { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #263777; text-align: left; }
+    th { color: var(--muted); font-weight: 700; }
+    tbody tr:hover { background: rgba(124, 160, 255, .07); }
+
+    .notes { font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .pill { display:inline-block; padding: 2px 8px; border-radius: 99px; border: 1px solid #3450a5; background: #10183a; color: var(--accent-2); font-size: 12px; }
+    .footer { margin-top: 16px; color: var(--muted); font-size: 12px; }
+    .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 12px; background: #0b122c; border: 1px solid #293a7b; padding: 2px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="header">
+      <h1>Virtual Lab: Catalase Enzyme Activity</h1>
+      <div class="subtitle">Investigate how <span class="pill">temperature</span> and <span class="pill">pH</span> affect reaction rate (O₂ produced) using a built‑in simulation. Export data and build graphs.</div>
+    </div>
+
+    <div class="grid">
+      <!-- Controls -->
+      <div class="panel">
+        <div class="section">
+          <label for="mode">Experiment Mode</label>
+          <select id="mode">
+            <option value="temp">Temperature sweep (hold pH constant)</option>
+            <option value="ph">pH sweep (hold temperature constant)</option>
+          </select>
+        </div>
+
+        <div class="section controls">
+          <div class="row">
+            <div>
+              <label for="temp">Temperature (°C)</label>
+              <input id="temp" type="range" min="0" max="80" step="1" value="20" />
+            </div>
+            <div class="value"><span id="tempVal">20</span> °C</div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="ph">pH</label>
+              <input id="ph" type="range" min="2" max="11" step="0.1" value="7" />
+            </div>
+            <div class="value">pH <span id="phVal">7.0</span></div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="enzyme">Enzyme concentration (relative units)</label>
+              <input id="enzyme" type="range" min="0.2" max="2.0" step="0.1" value="1.0" />
+            </div>
+            <div class="value"><span id="enzymeVal">1.0</span>×</div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="h2o2">Substrate (H₂O₂) concentration (relative units)</label>
+              <input id="h2o2" type="range" min="0.2" max="2.0" step="0.1" value="1.0" />
+            </div>
+            <div class="value"><span id="h2o2Val">1.0</span>×</div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="duration">Observation time (s)</label>
+              <input id="duration" type="range" min="10" max="60" step="5" value="30" />
+            </div>
+            <div class="value"><span id="durationVal">30</span> s</div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px;">
+            <button id="run" class="btn primary">Add Trial</button>
+            <button id="reset" class="btn danger">Reset</button>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px;">
+            <button id="download" class="btn secondary">Download CSV</button>
+            <button id="copy" class="btn secondary">Copy Summary</button>
+          </div>
+
+          <p class="notes" style="margin-top: 10px;">
+            Tip: In <b>Temperature sweep</b>, keep pH constant (e.g., pH 7) and vary temperature across trials. In <b>pH sweep</b>, keep temperature constant (e.g., 37 °C) and vary pH.
+          </p>
+        </div>
+      </div>
+
+      <!-- Charts & Data -->
+      <div class="card">
+        <div class="section">
+          <div class="legend">
+            <span class="dot" style="background: var(--accent);"></span> Simulated rate (mL O₂ / <span id="durLegend">30</span> s)
+            <span class="dot" style="background: var(--good);"></span> Theoretical optimum curve
+          </div>
+        </div>
+        <div class="section">
+          <svg id="chart" class="plot" viewBox="0 0 800 360" role="img" aria-label="Rate vs experimental variable"></svg>
+        </div>
+        <div class="section">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Mode</th>
+                <th>Temperature (°C)</th>
+                <th>pH</th>
+                <th>Enz ×</th>
+                <th>H₂O₂ ×</th>
+                <th>Time (s)</th>
+                <th>Rate (mL O₂ / interval)</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <div class="section">
+          <details>
+            <summary><strong>How the simulation works (model)</strong></summary>
+            <p class="notes">
+              Rate = V<sub>max</sub> × f(T) × f(pH) × [Enzyme] × g([H₂O₂]) + measurement noise.<br/>
+              f(T) and f(pH) are bell‑shaped response curves peaking near 37 °C and pH 7.0 (adjustable by widths). g([H₂O₂]) saturates gently to mimic substrate effects. Values are scaled to show realistic relative trends, not absolute kinetics.
+            </p>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">Keyboard shortcuts: <span class="kbd">R</span> = Add Trial, <span class="kbd">X</span> = Reset, <span class="kbd">D</span> = Download CSV</div>
+  </div>
+
+  <script>
+    // -------------------- Utility functions --------------------
+    const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    const randn = (sd=1) => {
+      // Box–Muller
+      const u = 1 - Math.random();
+      const v = 1 - Math.random();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) * sd;
+    }
+
+    // Gaussian-like bell curve: peak at mu, width sigma
+    function bell(x, mu, sigma){
+      return Math.exp(-((x - mu) ** 2) / (2 * sigma ** 2));
+    }
+
+    // Gentle substrate saturation: Michaelis–Menten style but simplified
+    function saturate(s, Km=0.6){
+      return s / (Km + s);
+    }
+
+    const state = {
+      mode: 'temp',
+      temp: 20,
+      ph: 7.0,
+      enzyme: 1.0,
+      h2o2: 1.0,
+      duration: 30,
+      trials: [],
+    };
+
+    // Model parameters (tweakable)
+    const params = {
+      Vmax: 30,      // mL O2 per interval at optimum (scaled)
+      Topt: 37,      // °C
+      Tsigma: 12,    // width of temperature curve
+      pHopt: 7.0,
+      pHsigma: 1.5,
+      noiseSD: 0.8, // measurement noise
+    };
+
+    function simulateRate(T, pH, enz, sub, duration){
+      const tempFactor = bell(T, params.Topt, params.Tsigma);
+      const phFactor   = bell(pH, params.pHopt, params.pHsigma);
+      const subFactor  = saturate(sub);
+      const rate = params.Vmax * tempFactor * phFactor * enz * subFactor;
+      // scale to the observation window and add noise
+      const measured = rate * (duration / 30) + randn(params.noiseSD);
+      return clamp(Number(measured.toFixed(2)), 0, 999);
+    }
+
+    // -------------------- DOM elements --------------------
+    const $ = (sel) => document.querySelector(sel);
+    const modeEl = $('#mode');
+    const tempEl = $('#temp');
+    const phEl = $('#ph');
+    const enzEl = $('#enzyme');
+    const subEl = $('#h2o2');
+    const durEl = $('#duration');
+    const tempVal = $('#tempVal');
+    const phVal = $('#phVal');
+    const enzVal = $('#enzymeVal');
+    const subVal = $('#h2o2Val');
+    const durVal = $('#durationVal');
+    const durLegend = $('#durLegend');
+    const tbody = $('#tbody');
+    const chart = $('#chart');
+
+    // -------------------- Event handlers --------------------
+    function syncUI(){
+      tempVal.textContent = state.temp;
+      phVal.textContent = state.ph.toFixed(1);
+      enzVal.textContent = state.enzyme.toFixed(1);
+      subVal.textContent = state.h2o2.toFixed(1);
+      durVal.textContent = state.duration;
+      durLegend.textContent = state.duration;
+      renderChart();
+      renderTable();
+      // Disable one slider depending on mode hint (but still allow changes)
+    }
+
+    modeEl.addEventListener('change', () => { state.mode = modeEl.value; syncUI(); });
+    tempEl.addEventListener('input', () => { state.temp = +tempEl.value; syncUI(); });
+    phEl.addEventListener('input', () => { state.ph = +phEl.value; syncUI(); });
+    enzEl.addEventListener('input', () => { state.enzyme = +enzEl.value; syncUI(); });
+    subEl.addEventListener('input', () => { state.h2o2 = +subEl.value; syncUI(); });
+    durEl.addEventListener('input', () => { state.duration = +durEl.value; syncUI(); });
+
+    $('#run').addEventListener('click', addTrial);
+    $('#reset').addEventListener('click', resetAll);
+    $('#download').addEventListener('click', downloadCSV);
+    $('#copy').addEventListener('click', copySummary);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'r') addTrial();
+      if (e.key.toLowerCase() === 'x') resetAll();
+      if (e.key.toLowerCase() === 'd') downloadCSV();
+    });
+
+    function addTrial(){
+      const rate = simulateRate(state.temp, state.ph, state.enzyme, state.h2o2, state.duration);
+      state.trials.push({
+        n: state.trials.length + 1,
+        mode: state.mode,
+        temp: state.temp,
+        ph: state.ph,
+        enzyme: state.enzyme,
+        h2o2: state.h2o2,
+        duration: state.duration,
+        rate
+      });
+      renderTable();
+      renderChart();
+    }
+
+    function resetAll(){
+      state.trials = [];
+      renderTable();
+      renderChart();
+    }
+
+    function renderTable(){
+      tbody.innerHTML = state.trials.map(t => `
+        <tr>
+          <td>${t.n}</td>
+          <td>${t.mode}</td>
+          <td>${t.temp}</td>
+          <td>${t.ph.toFixed(1)}</td>
+          <td>${t.enzyme.toFixed(1)}</td>
+          <td>${t.h2o2.toFixed(1)}</td>
+          <td>${t.duration}</td>
+          <td>${t.rate}</td>
+        </tr>
+      `).join('');
+    }
+
+    // -------------------- Chart rendering (SVG) --------------------
+    function renderChart(){
+      const w = 800, h = 360, pad = {l: 56, r: 16, t: 14, b: 44};
+      const xMin = (state.mode === 'temp') ? 0 : 2;
+      const xMax = (state.mode === 'temp') ? 80 : 11;
+      const xLabel = (state.mode === 'temp') ? 'Temperature (°C)' : 'pH';
+
+      const allRates = state.trials.map(t=>t.rate);
+      const yMax = Math.max(35, ...allRates, params.Vmax * 1.05);
+
+      const xScale = (x) => pad.l + (x - xMin) * (w - pad.l - pad.r) / (xMax - xMin);
+      const yScale = (y) => h - pad.b - (y) * (h - pad.t - pad.b) / yMax;
+
+      // Axes
+      const xTicks = (state.mode === 'temp') ? [0,10,20,30,37,50,60,70,80] : [2,3,4,5,6,7,8,9,10,11];
+      const yTicks = [0,5,10,15,20,25,30,35];
+
+      // Theoretical curve
+      const curvePts = [];
+      const steps = 200;
+      for(let i=0;i<=steps;i++){
+        const x = xMin + (i/steps)*(xMax - xMin);
+        let f = 1;
+        if (state.mode === 'temp') {
+          f = bell(x, params.Topt, params.Tsigma) * bell(state.ph, params.pHopt, params.pHsigma);
+        } else {
+          f = bell(state.temp, params.Topt, params.Tsigma) * bell(x, params.pHopt, params.pHsigma);
+        }
+        const y = params.Vmax * f * state.enzyme * saturate(state.h2o2) * (state.duration/30);
+        curvePts.push([xScale(x), yScale(y)]);
+      }
+
+      // Trial points (scatter)
+      const points = state.trials
+        .filter(t => t.mode === state.mode)
+        .map(t => ({ x: (state.mode==='temp')? t.temp : t.ph, y: t.rate }));
+
+      chart.innerHTML = `
+        <defs>
+          <filter id="glow"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <rect x="0" y="0" width="${w}" height="${h}" fill="transparent" />
+        <!-- Axes -->
+        <g font-size="12" fill="${getComputedStyle(document.documentElement).getPropertyValue('--muted')}">
+          <line x1="${pad.l}" y1="${h-pad.b}" x2="${w-pad.r}" y2="${h-pad.b}" stroke="#2a3b84" />
+          <line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${h-pad.b}" stroke="#2a3b84" />
+          ${xTicks.map(t=>`<text x="${xScale(t)}" y="${h-pad.b+18}" text-anchor="middle">${t}</text>`).join('')}
+          ${yTicks.map(t=>`<text x="${pad.l-10}" y="${yScale(t)+4}" text-anchor="end">${t}</text><line x1="${pad.l}" x2="${w-pad.r}" y1="${yScale(t)}" y2="${yScale(t)}" stroke="#1a2558" />`).join('')}
+          <text x="${(w)/2}" y="${h-6}" text-anchor="middle">${xLabel}</text>
+          <text transform="translate(16 ${h/2}) rotate(-90)" text-anchor="middle">Rate (mL O₂ / ${state.duration}s)</text>
+        </g>
+        <!-- Theoretical curve -->
+        <path d="M ${curvePts.map(p=>p.join(',')).join(' L ')}" stroke="${getCSS('--good')}" fill="none" stroke-width="2" filter="url(#glow)" />
+        <!-- Points -->
+        ${points.map(p=>`<circle cx="${xScale(p.x)}" cy="${yScale(p.y)}" r="4" fill="${getCSS('--accent')}" />`).join('')}
+      `;
+    }
+
+    function getCSS(varName){
+      return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+    }
+
+    // -------------------- Export helpers --------------------
+    function downloadCSV(){
+      if(!state.trials.length){ alert('No trials yet. Add a trial first.'); return; }
+      const header = ['trial','mode','temperature_C','pH','enzyme_x','H2O2_x','time_s','rate_mL_O2_per_interval'];
+      const rows = state.trials.map(t=>[t.n,t.mode,t.temp,t.ph.toFixed(1),t.enzyme.toFixed(1),t.h2o2.toFixed(1),t.duration,t.rate]);
+      const csv = [header.join(','), ...rows.map(r=>r.join(','))].join('\n');
+      const blob = new Blob([csv], {type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'catalase_activity_data.csv'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function copySummary(){
+      const n = state.trials.length;
+      const avg = (arr)=>arr.reduce((a,b)=>a+b,0)/arr.length;
+      const mode = state.mode;
+      const rates = state.trials.map(t=>t.rate);
+      const summary = n ? `Trials: ${n}\nMode: ${mode}\nMean rate: ${avg(rates).toFixed(2)} mL O2/${state.duration}s` : 'No trials yet.';
+      try {
+        await navigator.clipboard.writeText(summary);
+        alert('Summary copied to clipboard!');
+      } catch(e){
+        alert(summary);
+      }
+    }
+
+    // -------------------- Init --------------------
+    syncUI();
+  </script>
+</body>
+</html>
